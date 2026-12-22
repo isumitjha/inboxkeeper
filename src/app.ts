@@ -48,6 +48,7 @@ export function openApp(o: AppOptions): App {
     }
     const ctx: Ctx = {
         db,
+        baseUrl: o.baseUrl,
         box,
         auth: new Auth(db, box, now),
         limiter: new Limiter(now),

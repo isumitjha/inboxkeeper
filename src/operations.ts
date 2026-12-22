@@ -195,6 +195,15 @@ export const OPERATIONS = [
             ),
             b("allowHostedModel", "boolean", "Allow this mailbox's mail to go to a hosted model"),
             b("drafts", "boolean", "Propose reply drafts"),
+            b(
+                "digest",
+                "boolean",
+                "Add a summary of the day before to the inbox each day (it is not sent)",
+            ),
+            b("digestHour", "integer", "From which hour, in the server's time zone (default 7)", {
+                min: 0,
+                max: 23,
+            }),
             b("rules", "string", "Your rules in plain language", { max: 4000 }),
             b("toneGuide", "string", "How you write, for drafts", { max: 1500 }),
             b(

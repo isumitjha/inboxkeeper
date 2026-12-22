@@ -3,9 +3,9 @@ import { asciiDomain, cleanLine } from "../text.ts";
 import type { Address } from "./parse.ts";
 import { msgId } from "./parse.ts";
 
-// Builds a reply as an RFC 5322 message for IMAP APPEND into Drafts. Every header value is one
-// line (an email's subject can't add a Bcc), non-ASCII text uses RFC 2047 encoded words, and the
-// body is base64 UTF-8.
+// Builds a reply as an RFC 5322 message for IMAP APPEND into Drafts, and the daily digest for
+// the inbox. Every header value is one line (an email's subject can't add a Bcc), non-ASCII text
+// uses RFC 2047 encoded words, and the body is base64 UTF-8.
 
 export interface Reply {
     from: Address;
@@ -81,16 +81,30 @@ function fold(name: string, ids: string[]): string {
     return out.join("\r\n");
 }
 
+const newMessageId = (from: string, date: Date) =>
+    `<${randomBytes(12).toString("hex")}.${date.getTime()}@${headerAddress(from)?.split("@")[1] ?? "invalid"}>`;
+
+/** The headers, then the text as base64 UTF-8 with CRLF line ends. */
+function message(headers: string[], text: string): Buffer {
+    const body = Buffer.from(`${text.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n")}\r\n`)
+        .toString("base64")
+        .replace(/.{76}/g, "$&\r\n");
+    return Buffer.from(
+        `${[
+            ...headers,
+            "MIME-Version: 1.0",
+            "Content-Type: text/plain; charset=utf-8",
+            "Content-Transfer-Encoding: base64",
+        ].join("\r\n")}\r\n\r\n${body.replace(/\r\n$/, "")}\r\n`,
+    );
+}
+
 export function composeReply(r: Reply): { raw: Buffer; messageId: string; subject: string } {
-    const domain = headerAddress(r.from.address)?.split("@")[1] ?? "invalid";
-    const messageId = `<${randomBytes(12).toString("hex")}.${r.date.getTime()}@${domain}>`;
+    const messageId = newMessageId(r.from.address, r.date);
     const subject = replySubject(r.subject);
     const parent = msgId(r.inReplyTo);
     const refs = [...r.references.filter((id) => msgId(id) !== null)];
     if (parent && !refs.includes(parent)) refs.push(parent);
-    const body = Buffer.from(`${r.body.replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n")}\r\n`)
-        .toString("base64")
-        .replace(/.{76}/g, "$&\r\n");
     const headers = [
         `Date: ${r.date.toUTCString()}`,
         `From: ${mailbox(r.from)}`,
@@ -99,13 +113,23 @@ export function composeReply(r: Reply): { raw: Buffer; messageId: string; subjec
         `Message-ID: ${messageId}`,
         ...(parent ? [`In-Reply-To: ${parent}`] : []),
         ...(refs.length > 0 ? [fold("References", refs.slice(-20))] : []),
-        "MIME-Version: 1.0",
-        "Content-Type: text/plain; charset=utf-8",
-        "Content-Transfer-Encoding: base64",
     ];
-    return {
-        raw: Buffer.from(`${headers.join("\r\n")}\r\n\r\n${body.replace(/\r\n$/, "")}\r\n`),
-        messageId,
-        subject,
-    };
+    return { raw: message(headers, r.body), messageId, subject };
+}
+
+/** A note from inboxkeeper to the account's own address, marked as machine-made. */
+export function composeNote(n: { address: string; subject: string; text: string; date: Date }): {
+    raw: Buffer;
+    messageId: string;
+} {
+    const messageId = newMessageId(n.address, n.date);
+    const headers = [
+        `Date: ${n.date.toUTCString()}`,
+        `From: ${mailbox({ name: "inboxkeeper", address: n.address })}`,
+        `To: ${mailbox({ name: "", address: n.address })}`,
+        `Subject: ${encodeWords(cleanLine(n.subject))}`,
+        `Message-ID: ${messageId}`,
+        "Auto-Submitted: auto-generated",
+    ];
+    return { raw: message(headers, n.text), messageId };
 }

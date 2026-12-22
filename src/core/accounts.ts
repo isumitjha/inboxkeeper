@@ -25,6 +25,8 @@ export interface AccountRow {
     extra_folders: string;
     labels: string;
     tone_guide: string;
+    digest: number;
+    digest_hour: number;
     drafts_folder: string | null;
     known_folders: string;
     uid_validity: string | null;
@@ -100,6 +102,8 @@ export function accountJson(row: AccountRow) {
         extraFolders: list(row.extra_folders),
         labels: list(row.labels),
         toneGuide: row.tone_guide,
+        digest: row.digest === 1,
+        digestHour: row.digest_hour,
         draftsFolder: row.drafts_folder,
         knownFolders: list(row.known_folders),
         lastSyncAt: iso(row.last_sync_at),
@@ -250,6 +254,8 @@ export function updateAccount(ctx: Ctx, p: P) {
     if (p.mode !== undefined) set.mode = String(p.mode);
     if (p.allowHostedModel !== undefined) set.allow_hosted_model = p.allowHostedModel ? 1 : 0;
     if (p.drafts !== undefined) set.drafts = p.drafts ? 1 : 0;
+    if (p.digest !== undefined) set.digest = p.digest ? 1 : 0;
+    if (p.digestHour !== undefined) set.digest_hour = p.digestHour as number;
     if (p.rules !== undefined) set.rules = cleanText(String(p.rules)).slice(0, 4000);
     if (p.toneGuide !== undefined) set.tone_guide = cleanText(String(p.toneGuide)).slice(0, 1500);
     if (p.allowSenders !== undefined)

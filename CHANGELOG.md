@@ -6,6 +6,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- A daily digest per account, off by default: from the hour you choose (`digestHour`, in the server's time zone), a plain-text summary of the day before is added to the inbox with IMAP APPEND. It lists the emails that need a reply, counts the rest by category, says what is waiting for you and links to that day. It is never sent, and never sorted when it comes back as new mail.
 - Reply drafts to addresses with international domain names, such as `jörg@bücher.example`: the draft's headers carry the domain in its ASCII form (`xn--bcher-kva.example`), and an account's own address may have such a domain too. Sender lists match an international domain whether it is written in Unicode or in ASCII, and draft warnings also catch international host names and addresses, look-alikes of real domains included.
 - Search for kept mail by sender, subject or the reason for its decision: a Search page in the web app, `GET /api/search`, `inboxkeeper search-messages` and the read-only MCP tool `search_messages`. Every word must match; case and accents are ignored. Message text is searched only where excerpts are kept.
 

@@ -22,6 +22,7 @@ inboxkeeper is for that case: your mailbox, your model, your server, and a desig
 - **Sender lists:** addresses or domains whose mail always stays in the inbox, and ones whose mail is never sent to the model at all (your bank, your doctor). An international domain matches however it is written, `bücher.example` or `xn--bcher-kva.example`.
 - **A writing style for drafts,** written by you or, if you ask, learned once from a few of your sent emails, which are not stored.
 - **Undo** for every action, and an **audit log** of what was decided, by whom and why.
+- **A daily digest,** if you turn it on for an account: a short summary of the day before (who needs a reply, how much went where, what is waiting for you, a link to that day) added to the inbox from the hour you choose. It is put there like a draft, with IMAP APPEND, and never sent.
 - **A web app** showing the day's mail by category with each reason; approve, undo, edit and save drafts, search past mail by sender, subject or reason, edit rules, add accounts. Light and dark, works on a phone, no JavaScript.
 - **Sign-in** for the one owner with a password and a code from an authenticator app, or a one-time link printed on the server.
 - **API first:** every page uses the JSON API described in [`openapi.json`](openapi.json). A CLI and an MCP server use the same operations; the MCP server is read-only unless you allow actions.
@@ -112,7 +113,7 @@ The folders you choose for each category must already exist; inboxkeeper never c
 - **Recipients are set by code.** A draft goes to the email's Reply-To or From address; the model has no way to add or change a recipient. If Reply-To points to a different domain than the sender, the draft is marked with a warning. A draft containing a link, a bare host name (such as `example.net/login`, or an international one such as `пример.рф` or a look-alike of a real domain) or an address that appears neither in the email nor in your own rules and writing style is marked too, and marked drafts are never saved automatically.
 - **Links and attachments are never fetched or opened.** The model gets plain text, without link targets or attachment contents. The web app shows email text as escaped text: no email HTML is rendered and no remote image is loaded.
 
-**It never sends.** inboxkeeper has no SMTP code and no SMTP dependency; a test fails if one appears. Drafts are added to your Drafts folder with IMAP APPEND, and you send them yourself from your mail app.
+**It never sends.** inboxkeeper has no SMTP code and no SMTP dependency; a test fails if one appears. Drafts are added to your Drafts folder with IMAP APPEND, and you send them yourself from your mail app. The daily digest is added to your inbox the same way, as a message from your own address to itself, and inboxkeeper never sorts it.
 
 **It never deletes.** The code that talks to your mailbox can list, read, flag, move (with IMAP MOVE) and append. It cannot delete or expunge a message or delete a folder, and tests check that no such command is ever sent. On a server without MOVE, inboxkeeper refuses to move rather than copy-and-delete. It also refuses to move mail into any folder the server flags as Trash, Junk or All Mail, or that has a usual Trash or Junk name (for servers that flag nothing), because those folders empty themselves on many servers. It only moves to a folder that is still in your settings and that the server lists under exactly that name. Before acting on a stored decision it checks the folder's UIDVALIDITY, the email's Message-ID and a fingerprint of its sender, date, subject and size, so a server that renumbered its messages, or a second email copying the Message-ID, can't make it touch the wrong one. When several emails share the Message-ID, or the one found doesn't match, it refuses and leaves the decision for you to review.
 
@@ -156,7 +157,7 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-Next: run it against Fastmail, iCloud, Gmail and Dovecot and with a few local models; OAuth for Gmail and Microsoft; passkeys; a QR code for the authenticator setup; learning from mail you move by hand; a daily digest; thread summaries as MCP tools; a site with screenshots.
+Next: run it against Fastmail, iCloud, Gmail and Dovecot and with a few local models; OAuth for Gmail and Microsoft; passkeys; a QR code for the authenticator setup; learning from mail you move by hand; thread summaries as MCP tools; a site with screenshots.
 
 ## How it is built
 
@@ -169,7 +170,7 @@ npm ci
 npm run check   # lint, typecheck, tests and build
 ```
 
-No network and no ports: the web tests call the request handler directly, and the IMAP tests run imapflow against an in-process IMAP server through its transport option. They cover sorting and both modes, sender lists, the model being down, the daily cost cap, accounts kept apart, drafts saved to Drafts and threaded, international addresses, header injection, one email per prompt, no SMTP anywhere, hostile emails with a model that obeys them (forward, send, delete, extra fields, other folders), Trash and Junk by flag and by name on servers with and without SPECIAL-USE, renumbered folders, an email the model refuses, emails cut to the model's budget, the schema refusing extra actions, links and attachments never fetched, encryption at rest, retention, undo, sign-in, CSRF, token scopes, escaping of email content in pages, the CLI, the MCP server, search and backups.
+No network and no ports: the web tests call the request handler directly, and the IMAP tests run imapflow against an in-process IMAP server through its transport option. They cover sorting and both modes, sender lists, the model being down, the daily cost cap, accounts kept apart, drafts saved to Drafts and threaded, international addresses, header injection, one email per prompt, no SMTP anywhere, hostile emails with a model that obeys them (forward, send, delete, extra fields, other folders), Trash and Junk by flag and by name on servers with and without SPECIAL-USE, renumbered folders, an email the model refuses, emails cut to the model's budget, the schema refusing extra actions, links and attachments never fetched, encryption at rest, retention, undo, sign-in, CSRF, token scopes, escaping of email content in pages, the CLI, the MCP server, search, the daily digest and backups.
 
 ## License
 

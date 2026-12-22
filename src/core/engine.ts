@@ -26,6 +26,7 @@ import {
     senderMatches,
 } from "./accounts.ts";
 import { type Actor, audit, type Ctx } from "./context.ts";
+import { addDigest, isDigest } from "./digest.ts";
 import { actionsOf, draftOf, getMessageJson, type MessageRow, messageRow } from "./messages.ts";
 
 const DAY = 86_400_000;
@@ -646,6 +647,7 @@ async function processOne(
             automated: true,
         };
     }
+    if (isDigest(ctx, acct.id, parsed.messageId)) return true;
     // A message seen before under another UID (moved back by an undo, or by hand): same
     // Message-ID and same fingerprint. A reused Message-ID alone does not hide a new email.
     const print = fingerprint(parsed, raw.size);
@@ -739,6 +741,8 @@ export function syncAccount(
                 e: report.waiting,
                 id: acct.id,
             });
+            // Only once the inbox is caught up, so the digest counts all of the day before.
+            if (raws.length < BATCH && report.waiting === null) await addDigest(ctx, acct, s);
             return report;
         } catch (err) {
             if (err instanceof MailError)
@@ -1081,6 +1085,7 @@ export function purge(ctx: Ctx): { excerpts: number; drafts: number; messages: n
             c: logCutoff,
         }).changes;
         ctx.db.run("DELETE FROM audit WHERE at < $c", { c: logCutoff });
+        ctx.db.run("DELETE FROM digests WHERE created_at < $c", { c: logCutoff });
         ctx.db.run("DELETE FROM sessions WHERE expires_at <= $now", { now });
         ctx.db.run("DELETE FROM login_links WHERE expires_at <= $c", { c: now - DAY });
         return { excerpts, drafts, messages };
