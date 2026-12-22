@@ -3,7 +3,7 @@ import { badRequest, notFound } from "../errors.ts";
 import { isHeaderAddress } from "../mail/compose.ts";
 import type { AccountConn } from "../mail/mailbox.ts";
 import { type Allowed, CATEGORIES, type Category } from "../model/decision.ts";
-import { cleanLine, cleanText, iso, lines, normalizeEmail } from "../text.ts";
+import { asciiDomain, cleanLine, cleanText, iso, lines, normalizeEmail } from "../text.ts";
 import { audit, type Ctx, needBox, type P } from "./context.ts";
 
 export interface AccountRow {
@@ -65,12 +65,17 @@ export function allowedTargets(row: AccountRow): Allowed {
 
 /** "ana@example.com" matches that address; "example.com" or "@example.com" the domain and its subdomains. */
 export function senderMatches(entries: string[], address: string): boolean {
-    const addr = address.toLowerCase();
-    const domain = addr.split("@")[1] ?? "";
+    // International domains are compared in their ASCII form, however each side wrote them.
+    const split = (a: string) => {
+        const at = a.lastIndexOf("@");
+        const d = a.slice(at + 1);
+        return [a.slice(0, at + 1), asciiDomain(d) || d] as const;
+    };
+    const [local, domain] = split(address.toLowerCase());
     return entries.some((raw) => {
         const e = raw.toLowerCase().trim();
-        if (e.includes("@") && !e.startsWith("@")) return e === addr;
-        const d = e.replace(/^@/, "");
+        const [l, d] = split(e);
+        if (l.length > 1) return l === local && d === domain;
         return d !== "" && (domain === d || domain.endsWith(`.${d}`));
     });
 }
@@ -157,7 +162,9 @@ function senderList(value: unknown): string[] {
             const ok =
                 s.includes("@") && !s.startsWith("@")
                     ? normalizeEmail(s) !== null
-                    : /^@?[a-z0-9.-]+\.[a-z]{2,}$/.test(s);
+                    : /^[a-z0-9.-]+\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/.test(
+                          asciiDomain(s.replace(/^@/, "")),
+                      );
             if (!ok) throw badRequest(`${s} is not an address or a domain`);
             return true;
         })

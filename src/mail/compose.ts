@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { cleanLine } from "../text.ts";
+import { asciiDomain, cleanLine } from "../text.ts";
 import type { Address } from "./parse.ts";
 import { msgId } from "./parse.ts";
 
@@ -18,10 +18,22 @@ export interface Reply {
     date: Date;
 }
 
-const ADDRESS = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9.-]{1,253}$/;
+const LOCAL = /^[^\s@<>()[\]\\,;:"]{1,64}$/;
+const DOMAIN = /^[a-z0-9.-]{1,253}$/;
 
-/** Whether an address can go in a header as it is (ASCII; no international domains yet). */
-export const isHeaderAddress = (a: string): boolean => ADDRESS.test(a);
+/**
+ * An address as it goes in a header, or null if it can't: an international domain in its ASCII
+ * form (xn--bcher-kva.example), which every mail program reads. Letters beyond ASCII before
+ * the @ stay UTF-8, as RFC 6532 allows; they have no ASCII form.
+ */
+export function headerAddress(a: string): string | null {
+    const at = a.lastIndexOf("@");
+    const local = a.slice(0, at);
+    const domain = asciiDomain(a.slice(at + 1));
+    return at > 0 && LOCAL.test(local) && DOMAIN.test(domain) ? `${local}@${domain}` : null;
+}
+
+export const isHeaderAddress = (a: string): boolean => headerAddress(a) !== null;
 
 /** "Re: " once, however many the original carried. */
 export function replySubject(subject: string): string {
@@ -45,13 +57,14 @@ function encodeWords(text: string): string {
 }
 
 function mailbox(a: Address): string {
-    if (!ADDRESS.test(a.address)) throw new Error(`not an address that can go in a header`);
+    const address = headerAddress(a.address);
+    if (address === null) throw new Error(`not an address that can go in a header`);
     const name = cleanLine(a.name);
-    if (name === "") return a.address;
+    if (name === "") return address;
     const display = /^[\x20-\x7e]*$/.test(name)
         ? `"${name.replace(/["\\]/g, "\\$&")}"`
         : encodeWords(name);
-    return `${display} <${a.address}>`;
+    return `${display} <${address}>`;
 }
 
 function fold(name: string, ids: string[]): string {
@@ -69,7 +82,7 @@ function fold(name: string, ids: string[]): string {
 }
 
 export function composeReply(r: Reply): { raw: Buffer; messageId: string; subject: string } {
-    const domain = r.from.address.split("@")[1] as string;
+    const domain = headerAddress(r.from.address)?.split("@")[1] ?? "invalid";
     const messageId = `<${randomBytes(12).toString("hex")}.${r.date.getTime()}@${domain}>`;
     const subject = replySubject(r.subject);
     const parent = msgId(r.inReplyTo);

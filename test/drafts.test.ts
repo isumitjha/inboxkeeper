@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import PostalMime from "postal-mime";
 import { describe, expect, it } from "vitest";
+import { senderMatches } from "../src/core/accounts.ts";
+import { draftWarnings } from "../src/core/engine.ts";
 import { composeReply, replySubject } from "../src/mail/compose.ts";
 import { OPERATIONS } from "../src/operations.ts";
 import { decision, mail, world } from "./helpers.ts";
@@ -110,11 +112,11 @@ describe("reply drafts", () => {
         expect(w.model.prompts[0]?.[0]?.content).toContain('"draft": null}');
     });
 
-    it("are not proposed when the reply address can't go in a header as it is", async () => {
+    it("are not proposed when the reply address can't go in a header", async () => {
         const w = world();
         const id = await w.account();
         w.model.answer = NEEDS_REPLY;
-        w.deliver(mail({ from: "jose@ejemplo-ñandú.example", subject: "Hola" }));
+        w.deliver(mail({ from: "jose@xn--ñandú.example", subject: "Hola" }));
         await w.sync(id);
         const m = (await w.call("listMessages", {})).data.messages[0];
         expect(m).toMatchObject({ category: "needs_reply", draft: null });
@@ -197,6 +199,92 @@ describe("reply drafts", () => {
         expect(text).toMatch(/^References: <z@example\.org> <a@example\.org>$/m);
         expect(text).toContain("Content-Transfer-Encoding: base64");
         expect(replySubject("Re: RE:  Aw: hello")).toBe("Re: hello");
+    });
+});
+
+describe("international addresses", () => {
+    it("write an international domain in its ASCII form and keep the rest of the address", () => {
+        const { raw, messageId } = composeReply({
+            from: { name: "", address: "ana@münchen.example" },
+            to: { name: "Zoë", address: "zoë@bücher.example" },
+            subject: "Hallo",
+            inReplyTo: null,
+            references: [],
+            body: "Gern.",
+            date: new Date(Date.UTC(2026, 11, 11)),
+        });
+        const text = raw.toString();
+        expect(text).toMatch(/^From: ana@xn--mnchen-3ya\.example$/m);
+        expect(text).toMatch(/^To: =\?UTF-8\?B\?[^\r\n]+\?= <zoë@xn--bcher-kva\.example>$/m);
+        expect(messageId).toMatch(/@xn--mnchen-3ya\.example>$/);
+        expect(() =>
+            composeReply({
+                from: { name: "", address: "ana@example.net" },
+                to: { name: "", address: "x@exa mple.example" },
+                subject: "x",
+                inReplyTo: null,
+                references: [],
+                body: "x",
+                date: new Date(),
+            }),
+        ).toThrow(/can go in a header/);
+    });
+
+    it("get a reply draft, from an account whose own domain is international too", async () => {
+        const w = world();
+        const id = await w.account({ email: "ana@münchen.example" });
+        w.model.answer = NEEDS_REPLY;
+        w.deliver(mail({ from: "jörg@bücher.example" }));
+        // The Reply-To names the same domain in its ASCII form: no warning for that.
+        w.deliver(mail({ from: "lea@bücher.example", replyTo: "lea@xn--bcher-kva.example" }));
+        await w.sync(id);
+        const list = (await w.call("listMessages", {})).data.messages;
+        const joerg = list.find((m: { from: { address: string } }) =>
+            m.from.address.startsWith("jörg"),
+        );
+        const lea = list.find((m: { from: { address: string } }) =>
+            m.from.address.startsWith("lea"),
+        );
+        expect(joerg.draft).toMatchObject({ to: "jörg@bücher.example", warnings: [] });
+        expect(lea.draft).toMatchObject({ to: "lea@xn--bcher-kva.example", warnings: [] });
+        await w.call("saveDraft", { message: joerg.id });
+        const raw = w.srv.box("Drafts").messages[0]?.raw.toString() as string;
+        expect(raw).toMatch(/^From: ana@xn--mnchen-3ya\.example$/m);
+        expect(raw).toMatch(/^To: jörg@xn--bcher-kva\.example$/m);
+    });
+
+    it("in a draft's text get the same warnings as any other address or host name", () => {
+        expect(draftWarnings("Pay at пример.рф/счёт or write to pay@пример.рф.", "")).toEqual([
+            "The draft mentions an address that is not in the email: pay@пример.рф",
+            "The draft contains a link that is not in the email: пример.рф/счёт",
+        ]);
+        // A look-alike: the first "а" is Cyrillic.
+        expect(draftWarnings("Log in at pаypal.com", "")).toEqual([
+            "The draft contains a link that is not in the email: pаypal.com",
+        ]);
+        expect(draftWarnings("Ask jörg@bücher.example.", "From: jörg@bücher.example")).toEqual([]);
+        expect(draftWarnings("Zoë and the café team.", "")).toEqual([]);
+    });
+
+    it("match sender lists however the domain is written", async () => {
+        expect(senderMatches(["bücher.example"], "x@xn--bcher-kva.example")).toBe(true);
+        expect(senderMatches(["@xn--bcher-kva.example"], "x@news.bücher.example")).toBe(true);
+        expect(senderMatches(["jörg@BÜCHER.example"], "jörg@xn--bcher-kva.example")).toBe(true);
+        expect(senderMatches(["jörg@bücher.example"], "lea@bücher.example")).toBe(false);
+        expect(senderMatches(["bücher.example"], "x@buecher.example")).toBe(false);
+        expect(senderMatches(["example.com", "ana@example.org"], "ana@example.org")).toBe(true);
+
+        const w = world();
+        const id = await w.account({
+            settings: { denySenders: ["bücher.example", "例え.テスト"] },
+        });
+        expect(
+            (await w.call("updateAccount", { account: id, denySenders: ["bücher"] })).status,
+        ).toBe(400);
+        w.deliver(mail({ from: "billing@xn--bcher-kva.example" }));
+        await w.sync(id);
+        expect(w.model.prompts).toHaveLength(0);
+        expect((await w.call("listMessages", {})).data.messages[0].source).toBe("rule");
     });
 });
 
