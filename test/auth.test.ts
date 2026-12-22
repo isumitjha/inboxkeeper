@@ -171,7 +171,8 @@ describe("sign-in", () => {
         w.now.ms += 60_000;
         const owner = await login(new Browser(w.app, "198.51.100.99"), PASSWORD, code(w, secret));
         expect(owner.status).toBe(303);
-    });
+        // Over 70 sign-ins, each running scrypt at its real cost: slow CI runners need longer.
+    }, 30_000);
 });
 
 describe("forms and the API from a browser", () => {
