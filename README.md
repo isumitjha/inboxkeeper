@@ -22,7 +22,7 @@ inboxkeeper is for that case: your mailbox, your model, your server, and a desig
 - **Sender lists:** addresses or domains whose mail always stays in the inbox, and ones whose mail is never sent to the model at all (your bank, your doctor).
 - **A writing style for drafts,** written by you or, if you ask, learned once from a few of your sent emails, which are not stored.
 - **Undo** for every action, and an **audit log** of what was decided, by whom and why.
-- **A web app** showing the day's mail by category with each reason; approve, undo, edit and save drafts, edit rules, add accounts. Light and dark, works on a phone, no JavaScript.
+- **A web app** showing the day's mail by category with each reason; approve, undo, edit and save drafts, search past mail by sender, subject or reason, edit rules, add accounts. Light and dark, works on a phone, no JavaScript.
 - **Sign-in** for the one owner with a password and a code from an authenticator app, or a one-time link printed on the server.
 - **API first:** every page uses the JSON API described in [`openapi.json`](openapi.json). A CLI and an MCP server use the same operations; the MCP server is read-only unless you allow actions.
 - **Operations:** one process, SQLite, a Dockerfile and compose file, `/healthz`, backup and restore, rate limits, and a daily cost cap for hosted models.
@@ -132,6 +132,7 @@ Every page is drawn from the JSON API. The same table of operations produces [`o
 ```sh
 inboxkeeper ops                                   # every operation
 inboxkeeper list-messages --day 2026-12-11
+inboxkeeper search-messages --q "invoice march"   # sender, subject or reason; every word must match
 inboxkeeper apply-message --message 42            # dry run: says what would happen
 inboxkeeper apply-message --message 42 --yes
 inboxkeeper create-account --name Personal --email you@example.com \
@@ -140,7 +141,7 @@ inboxkeeper create-account --name Personal --email you@example.com \
 
 On the server, commands use the database directly. Elsewhere, create a token under **Settings** and set `INBOXKEEPER_URL` and `INBOXKEEPER_TOKEN`. Tokens are read-only unless created with the write scope, and can't create other tokens. Over HTTP, send `Authorization: Bearer ik_…` and add `?dryRun=true` to any change. Passwords are never accepted on the command line, only from a file.
 
-`inboxkeeper mcp` is an MCP server on stdin and stdout. By default its tools only read: status, accounts, the day's decisions, one message and the audit log. `inboxkeeper mcp --allow-actions` adds apply, undo, retry, sync and the draft tools, each a dry run unless called with `dryRun: false`. Accounts, rules and tokens are never tools. Message subjects and drafts in tool results come from strangers' emails, so treat them as untrusted text in your agent too.
+`inboxkeeper mcp` is an MCP server on stdin and stdout. By default its tools only read: status, accounts, the day's decisions, search, one message and the audit log. `inboxkeeper mcp --allow-actions` adds apply, undo, retry, sync and the draft tools, each a dry run unless called with `dryRun: false`. Accounts, rules and tokens are never tools. Message subjects and drafts in tool results come from strangers' emails, so treat them as untrusted text in your agent too.
 
 ## Security model
 
@@ -155,7 +156,7 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-Next: run it against Fastmail, iCloud, Gmail and Dovecot and with a few local models; OAuth for Gmail and Microsoft; passkeys; a QR code for the authenticator setup; learning from mail you move by hand; a daily digest; search and thread summaries as MCP tools; international (non-ASCII) addresses in drafts; a site with screenshots.
+Next: run it against Fastmail, iCloud, Gmail and Dovecot and with a few local models; OAuth for Gmail and Microsoft; passkeys; a QR code for the authenticator setup; learning from mail you move by hand; a daily digest; thread summaries as MCP tools; international (non-ASCII) addresses in drafts; a site with screenshots.
 
 ## How it is built
 
@@ -168,7 +169,7 @@ npm ci
 npm run check   # lint, typecheck, tests and build
 ```
 
-No network and no ports: the web tests call the request handler directly, and the IMAP tests run imapflow against an in-process IMAP server through its transport option. They cover sorting and both modes, sender lists, the model being down, the daily cost cap, accounts kept apart, drafts saved to Drafts and threaded, header injection, one email per prompt, no SMTP anywhere, hostile emails with a model that obeys them (forward, send, delete, extra fields, other folders), Trash and Junk by flag and by name on servers with and without SPECIAL-USE, renumbered folders, an email the model refuses, emails cut to the model's budget, the schema refusing extra actions, links and attachments never fetched, encryption at rest, retention, undo, sign-in, CSRF, token scopes, escaping of email content in pages, the CLI, the MCP server and backups.
+No network and no ports: the web tests call the request handler directly, and the IMAP tests run imapflow against an in-process IMAP server through its transport option. They cover sorting and both modes, sender lists, the model being down, the daily cost cap, accounts kept apart, drafts saved to Drafts and threaded, header injection, one email per prompt, no SMTP anywhere, hostile emails with a model that obeys them (forward, send, delete, extra fields, other folders), Trash and Junk by flag and by name on servers with and without SPECIAL-USE, renumbered folders, an email the model refuses, emails cut to the model's budget, the schema refusing extra actions, links and attachments never fetched, encryption at rest, retention, undo, sign-in, CSRF, token scopes, escaping of email content in pages, the CLI, the MCP server, search and backups.
 
 ## License
 

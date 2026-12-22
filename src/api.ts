@@ -89,6 +89,7 @@ const SYNC: Partial<Record<OpName, Sync>> = {
     updateAccount: accounts.updateAccount,
     deleteAccount: accounts.deleteAccount,
     listMessages: messages.listMessages,
+    searchMessages: messages.searchMessages,
     getMessage: messages.getMessage,
     updateDraft: messages.updateDraft,
     discardDraft: messages.discardDraft,

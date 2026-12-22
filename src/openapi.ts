@@ -130,6 +130,7 @@ const SCHEMAS: Record<string, Schema> = {
         ),
     }),
     MessageList: list("messages", ref("Message"), { day: str, hasMore: bool }),
+    SearchResult: list("messages", ref("Message"), { hasMore: bool }),
     MessageResult: obj({ message: ref("Message") }),
     AuditEntry: obj({
         at: time,
