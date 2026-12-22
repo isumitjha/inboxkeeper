@@ -17,9 +17,9 @@ inboxkeeper is for that case: your mailbox, your model, your server, and a desig
 - **Any IMAP mailbox,** over TLS with an app password: Fastmail, iCloud, Gmail with an app password, your own Dovecot. Several accounts at once. New mail is noticed through IMAP IDLE, with polling as a fallback.
 - **Sorting** into six categories: needs reply, FYI, newsletters, receipts, notifications and cold outreach. Each category can go to a folder you choose (or stay in the inbox). Your own rules in plain language ("Mail from my accountant always needs a reply", "Flag invoices due this week") are followed by the model.
 - **A fixed set of actions:** move to one of your folders, flag, mark as read, add one of your labels (IMAP keywords). Nothing else exists: no send, no forward, no delete.
-- **Reply drafts** for mail that needs a reply, saved into your Drafts folder as a proper reply in the thread (In-Reply-To and References set), only when you approve them, or at once in automatic mode. You can edit them first. They are never sent.
+- **Reply drafts** for mail that needs a reply, saved into your Drafts folder as a proper reply in the thread (In-Reply-To and References set), only when you approve them, or at once in automatic mode. You can edit them first. They are never sent. Replies to international addresses work: a domain such as `bücher.example` is written in its ASCII form (`xn--bcher-kva.example`), which every mail program reads; letters beyond ASCII before the @ stay as they are (RFC 6532), and sending those needs a mail program and provider that support international addresses.
 - **Suggest-only or automatic,** per account. In suggest-only mode every move, flag and draft waits for your approval.
-- **Sender lists:** addresses or domains whose mail always stays in the inbox, and ones whose mail is never sent to the model at all (your bank, your doctor).
+- **Sender lists:** addresses or domains whose mail always stays in the inbox, and ones whose mail is never sent to the model at all (your bank, your doctor). An international domain matches however it is written, `bücher.example` or `xn--bcher-kva.example`.
 - **A writing style for drafts,** written by you or, if you ask, learned once from a few of your sent emails, which are not stored.
 - **Undo** for every action, and an **audit log** of what was decided, by whom and why.
 - **A web app** showing the day's mail by category with each reason; approve, undo, edit and save drafts, search past mail by sender, subject or reason, edit rules, add accounts. Light and dark, works on a phone, no JavaScript.
@@ -109,7 +109,7 @@ The folders you choose for each category must already exist; inboxkeeper never c
 - **The model can't do anything but answer.** It has no tools. Its answer is checked against a strict schema, and the only actions that exist are move (to a folder you listed), flag, mark as read and label (with a label you listed). There is no send, forward, delete or rule-change action to ask for, and the folders and labels in the schema come from your settings, never from an email.
 - **The email can't pose as you.** Your rules go in the system message; the email goes in a separate message as one JSON value, so text in it cannot close the data early or pass for instructions.
 - **One email at a time.** The model never sees another email, so a draft can't contain one. The writing-style description is the only thing learned from other mail, you can read and edit it, and addresses, links and numbers are removed from it.
-- **Recipients are set by code.** A draft goes to the email's Reply-To or From address; the model has no way to add or change a recipient. If Reply-To points to a different domain than the sender, the draft is marked with a warning. A draft containing a link, a bare host name (such as `example.net/login`) or an address that appears neither in the email nor in your own rules and writing style is marked too, and marked drafts are never saved automatically.
+- **Recipients are set by code.** A draft goes to the email's Reply-To or From address; the model has no way to add or change a recipient. If Reply-To points to a different domain than the sender, the draft is marked with a warning. A draft containing a link, a bare host name (such as `example.net/login`, or an international one such as `пример.рф` or a look-alike of a real domain) or an address that appears neither in the email nor in your own rules and writing style is marked too, and marked drafts are never saved automatically.
 - **Links and attachments are never fetched or opened.** The model gets plain text, without link targets or attachment contents. The web app shows email text as escaped text: no email HTML is rendered and no remote image is loaded.
 
 **It never sends.** inboxkeeper has no SMTP code and no SMTP dependency; a test fails if one appears. Drafts are added to your Drafts folder with IMAP APPEND, and you send them yourself from your mail app.
@@ -156,7 +156,7 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-Next: run it against Fastmail, iCloud, Gmail and Dovecot and with a few local models; OAuth for Gmail and Microsoft; passkeys; a QR code for the authenticator setup; learning from mail you move by hand; a daily digest; thread summaries as MCP tools; international (non-ASCII) addresses in drafts; a site with screenshots.
+Next: run it against Fastmail, iCloud, Gmail and Dovecot and with a few local models; OAuth for Gmail and Microsoft; passkeys; a QR code for the authenticator setup; learning from mail you move by hand; a daily digest; thread summaries as MCP tools; a site with screenshots.
 
 ## How it is built
 
@@ -169,7 +169,7 @@ npm ci
 npm run check   # lint, typecheck, tests and build
 ```
 
-No network and no ports: the web tests call the request handler directly, and the IMAP tests run imapflow against an in-process IMAP server through its transport option. They cover sorting and both modes, sender lists, the model being down, the daily cost cap, accounts kept apart, drafts saved to Drafts and threaded, header injection, one email per prompt, no SMTP anywhere, hostile emails with a model that obeys them (forward, send, delete, extra fields, other folders), Trash and Junk by flag and by name on servers with and without SPECIAL-USE, renumbered folders, an email the model refuses, emails cut to the model's budget, the schema refusing extra actions, links and attachments never fetched, encryption at rest, retention, undo, sign-in, CSRF, token scopes, escaping of email content in pages, the CLI, the MCP server, search and backups.
+No network and no ports: the web tests call the request handler directly, and the IMAP tests run imapflow against an in-process IMAP server through its transport option. They cover sorting and both modes, sender lists, the model being down, the daily cost cap, accounts kept apart, drafts saved to Drafts and threaded, international addresses, header injection, one email per prompt, no SMTP anywhere, hostile emails with a model that obeys them (forward, send, delete, extra fields, other folders), Trash and Junk by flag and by name on servers with and without SPECIAL-USE, renumbered folders, an email the model refuses, emails cut to the model's budget, the schema refusing extra actions, links and attachments never fetched, encryption at rest, retention, undo, sign-in, CSRF, token scopes, escaping of email content in pages, the CLI, the MCP server, search and backups.
 
 ## License
 

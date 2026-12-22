@@ -6,6 +6,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- Reply drafts to addresses with international domain names, such as `jörg@bücher.example`: the draft's headers carry the domain in its ASCII form (`xn--bcher-kva.example`), and an account's own address may have such a domain too. Sender lists match an international domain whether it is written in Unicode or in ASCII, and draft warnings also catch international host names and addresses, look-alikes of real domains included.
 - Search for kept mail by sender, subject or the reason for its decision: a Search page in the web app, `GET /api/search`, `inboxkeeper search-messages` and the read-only MCP tool `search_messages`. Every word must match; case and accents are ignored. Message text is searched only where excerpts are kept.
 
 ## [0.1.0]

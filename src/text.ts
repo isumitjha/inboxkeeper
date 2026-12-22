@@ -1,5 +1,7 @@
 // Helpers for text that other people control: subjects, names, addresses, model output.
 
+import { domainToASCII } from "node:url";
+
 const HTML_ESCAPES: Record<string, string> = {
     "&": "&amp;",
     "<": "&lt;",
@@ -48,6 +50,12 @@ export function fold(text: string): string {
         .replace(/\p{Mn}/gu, "")
         .toLowerCase();
 }
+
+/**
+ * A domain in its ASCII form, so "bücher.example" and "xn--bcher-kva.example" compare equal;
+ * "" if it can't be one.
+ */
+export const asciiDomain = (domain: string): string => domainToASCII(domain.trim());
 
 /** One entry per line or comma; blank entries dropped, duplicates removed. */
 export function lines(text: string, max = 200): string[] {

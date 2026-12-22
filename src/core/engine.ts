@@ -15,7 +15,7 @@ import {
     estimateTokens,
     parseDecision,
 } from "../model/decision.ts";
-import { clip } from "../text.ts";
+import { asciiDomain, clip } from "../text.ts";
 import {
     type AccountRow,
     accountRow,
@@ -61,9 +61,12 @@ type Outcome =
 const list = (json: string): string[] => JSON.parse(json) as string[];
 
 const LINK = /\bhttps?:\/\/[^\s<>()"']+|\bwww\.[^\s<>()"']+/gi;
-/** A bare host name, such as evil.example or evil.example/login. Labels are bounded. */
+/**
+ * A bare host name, such as evil.example, evil.example/login or пример.рф. Labels are bounded.
+ * International names count: they are how a look-alike of a real domain is written.
+ */
 const DOMAIN =
-    /\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){1,8}[a-z]{2,24}\b(?:\/[^\s<>()"']*)?/gi;
+    /(?<![\p{L}\p{N}_-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.){1,8}(?:xn--[a-z0-9-]{1,59}|\p{L}{2,24})(?![\p{L}\p{N}_-])(?:\/[^\s<>()"']*)?/giu;
 /** File names look like host names; these endings are not taken for one. */
 const FILE_TYPES = new Set(
     "txt pdf doc docx xls xlsx ppt pptx csv jpg jpeg png gif heic zip md js ts json html htm eml ics mp3 mp4 mov".split(
@@ -71,7 +74,7 @@ const FILE_TYPES = new Set(
     ),
 );
 // "@" is outside both classes and each part is bounded, so a run of "@" can't make it slow.
-const ADDRESS = /[^\s<>()"',;:@]{1,64}@[^\s<>()"',;:@]{1,253}\.[a-z]{2,}/gi;
+const ADDRESS = /[^\s<>()"',;:@]{1,64}@[^\s<>()"',;:@]{1,253}\.(?:xn--[a-z0-9-]+|\p{L}{2,})/giu;
 
 /**
  * Links, addresses and host names in a draft that appear neither in the email nor in the
@@ -147,7 +150,7 @@ function finalize(
             to.address,
         ].join("\n");
         const warnings = draftWarnings(d.draft, known);
-        const domain = (a: string) => a.split("@")[1] ?? "";
+        const domain = (a: string) => asciiDomain(a.slice(a.lastIndexOf("@") + 1));
         if (
             parsed.replyTo &&
             parsed.from &&
