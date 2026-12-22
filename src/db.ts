@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
+import { fold } from "./text.ts";
 
 // node:sqlite is still marked experimental in Node 24 and 26; this module is the only place
 // that touches it.
@@ -165,6 +166,9 @@ export class Db {
             "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;",
         );
         if (path !== ":memory:") this.sql.exec("PRAGMA journal_mode = WAL;");
+        this.sql.function("fold", { deterministic: true }, (v) =>
+            typeof v === "string" ? fold(v) : v,
+        );
         this.sql.exec(SCHEMA);
         const app = this.get<{ value: string }>("SELECT value FROM meta WHERE key = 'app'");
         if (app === undefined) {

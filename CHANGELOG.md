@@ -4,6 +4,10 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- Search for kept mail by sender, subject or the reason for its decision: a Search page in the web app, `GET /api/search`, `inboxkeeper search-messages` and the read-only MCP tool `search_messages`. Every word must match; case and accents are ignored. Message text is searched only where excerpts are kept.
+
 ## [0.1.0]
 
 ### Added

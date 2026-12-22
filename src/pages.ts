@@ -107,6 +107,7 @@ function layout(title: string, c: Chrome, body: Html, section = ""): string {
         ? html`<nav>
               <a href="/" ${current(section === "today")}>Today</a>
               <a href="/accounts" ${current(section === "accounts")}>Accounts</a>
+              <a href="/search" ${current(section === "search")}>Search</a>
               <a href="/activity" ${current(section === "activity")}>Activity</a>
               <a href="/settings" ${current(section === "settings")}>Settings</a>
           </nav>
@@ -258,10 +259,10 @@ function buttons(c: Chrome, m: MessageJson): Html {
     </div>`;
 }
 
-function messageItem(c: Chrome, m: MessageJson): Html {
+function messageItem(c: Chrome, m: MessageJson, withDay = false): Html {
     return html`<li class="msg">
         <div class="line1"><a class="subject" href="/m/${m.id}">${m.subject || "(no subject)"}</a> ${statusPill(m.status)}</div>
-        <div class="meta"><span class="from">${m.from.name || m.from.address || "(unknown sender)"}</span>${m.from.name ? html` <span class="muted">&lt;${m.from.address}&gt;</span>` : ""} · ${time(m.receivedAt)} · ${m.account}</div>
+        <div class="meta"><span class="from">${m.from.name || m.from.address || "(unknown sender)"}</span>${m.from.name ? html` <span class="muted">&lt;${m.from.address}&gt;</span>` : ""} · ${withDay ? when(m.receivedAt) : time(m.receivedAt)} · ${m.account}</div>
         <p class="reason">${m.reason}</p>
         ${actionList(m)}
         ${buttons(c, m)}
@@ -312,6 +313,28 @@ export function todayPage(
             )}
         ${messages.length === 0 && accounts.length > 0 ? html`<p class="muted">Nothing on this day.</p>` : ""}`;
     return layout("Today", c, body, "today");
+}
+
+export function searchPage(
+    c: Chrome,
+    q: string,
+    found: { messages: MessageJson[]; hasMore: boolean } | null,
+): string {
+    const body = html`
+        <h1>Search</h1>
+        <form method="get" action="/search" class="filter" role="search">
+            <label>Sender, subject or reason <input type="search" name="q" value="${q}" maxlength="200" required></label>
+            <button type="submit">Search</button>
+        </form>
+        ${
+            found === null
+                ? html`<p class="muted">Every word must appear in the sender, the subject or the reason for the decision. Message text is not stored, so it is only searched where excerpts are kept.</p>`
+                : found.messages.length === 0
+                  ? html`<p class="muted">Nothing found.</p>`
+                  : html`<p class="summary">${found.hasMore ? `The newest ${found.messages.length}; add a word to narrow it down.` : `${found.messages.length} found`}</p>
+        <ul class="msgs">${found.messages.map((m) => messageItem(c, m, true))}</ul>`
+        }`;
+    return layout("Search", c, body, "search");
 }
 
 export function messageDetailPage(c: Chrome, m: MessageJson, audit: AuditJson[]): string {

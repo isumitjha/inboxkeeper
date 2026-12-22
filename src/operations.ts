@@ -275,6 +275,26 @@ export const OPERATIONS = [
         { mcp: "read" },
     ),
     op(
+        "searchMessages",
+        "GET",
+        "/api/search",
+        "Find sorted mail by sender, subject or the reason for its decision, newest first",
+        "owner",
+        [
+            q(
+                "q",
+                "string",
+                "Words to find; each must be in the sender, the subject, the reason or a kept excerpt",
+                { ...req, max: 200 },
+            ),
+            q("account", "integer", "Only this account", { min: 1 }),
+            q("category", "string", "Only this category", { enum: [...CATEGORIES] }),
+            q("limit", "integer", "At most this many (default 50)", { min: 1, max: 200 }),
+        ],
+        "SearchResult",
+        { mcp: "read" },
+    ),
+    op(
         "getMessage",
         "GET",
         "/api/messages/{message}",

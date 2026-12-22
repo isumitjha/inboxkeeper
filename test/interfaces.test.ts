@@ -84,6 +84,7 @@ describe("the MCP server", () => {
             "list_accounts",
             "list_audit",
             "list_messages",
+            "search_messages",
         ]);
         expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
         const call = await mcp.handle({

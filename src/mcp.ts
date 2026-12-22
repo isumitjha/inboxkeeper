@@ -7,7 +7,7 @@ import { isChange, OPERATIONS, type Operation } from "./operations.ts";
 import { VERSION } from "./version.ts";
 
 // An MCP server over stdio (newline-delimited JSON-RPC 2.0). By default its tools only read:
-// status, accounts, the day's decisions, a message's decision and the audit log. With
+// status, accounts, the day's decisions, search, a message's decision and the audit log. With
 // --allow-actions it also offers apply, undo, retry, sync and the draft tools, each a dry run
 // unless the call says dryRun: false. Accounts, rules and tokens are never tools, and nothing
 // here can send mail.

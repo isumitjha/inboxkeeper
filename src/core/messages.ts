@@ -1,6 +1,6 @@
 import { badRequest, conflict, notFound } from "../errors.ts";
 import { CATEGORIES } from "../model/decision.ts";
-import { cleanText, dayOf, dayRange, iso } from "../text.ts";
+import { cleanText, dayOf, dayRange, fold, iso } from "../text.ts";
 import { audit, type Ctx, type P } from "./context.ts";
 
 export interface MessageRow {
@@ -126,7 +126,11 @@ export function listMessages(ctx: Ctx, p: P) {
         where.push("status = $status");
         params.status = String(p.status);
     }
-    const limit = (p.limit as number | undefined) ?? 200;
+    return { day, ...newest(ctx, where, params, (p.limit as number | undefined) ?? 200) };
+}
+
+/** Messages matching `where`, newest first, at most `limit` of them. */
+function newest(ctx: Ctx, where: string[], params: Record<string, string | number>, limit: number) {
     const rows = ctx.db.all<MessageRow>(
         `SELECT * FROM messages WHERE ${where.join(" AND ")} ORDER BY received_at DESC, id DESC LIMIT $limit`,
         { ...params, limit: limit + 1 },
@@ -137,10 +141,33 @@ export function listMessages(ctx: Ctx, p: P) {
         return names.get(id) as string;
     };
     return {
-        day,
         messages: rows.slice(0, limit).map((r) => messageJson(ctx, r, name(r.account_id))),
         hasMore: rows.length > limit,
     };
+}
+
+/**
+ * Every message whose sender, subject, reason or kept excerpt holds each of the words, in any
+ * case and with or without accents. Bodies are not stored, so they are not searched.
+ */
+export function searchMessages(ctx: Ctx, p: P) {
+    const words = [...new Set(fold(String(p.q)).split(/\s+/).filter(Boolean))].slice(0, 10);
+    if (words.length === 0) throw badRequest("q needs at least one word");
+    const text =
+        "fold(from_name || ' ' || from_addr || ' ' || subject || ' ' || reason || ' ' || COALESCE(excerpt, ''))";
+    const where = words.map((_, i) => `instr(${text}, $w${i}) > 0`);
+    const params: Record<string, string | number> = Object.fromEntries(
+        words.map((w, i) => [`w${i}`, w]),
+    );
+    if (p.account !== undefined) {
+        where.push("account_id = $account");
+        params.account = p.account as number;
+    }
+    if (p.category !== undefined) {
+        where.push("category = $category");
+        params.category = String(p.category);
+    }
+    return newest(ctx, where, params, (p.limit as number | undefined) ?? 50);
 }
 
 export function auditOf(ctx: Ctx, where: string, params: Record<string, number>, limit: number) {

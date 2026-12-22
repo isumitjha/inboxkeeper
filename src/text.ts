@@ -41,6 +41,14 @@ export function normalizeEmail(value: string): string | null {
     return email.length <= 254 && EMAIL.test(email) ? email : null;
 }
 
+/** Text for matching: lower case, accents dropped, so "Zoë" and "zoe" find each other. */
+export function fold(text: string): string {
+    return text
+        .normalize("NFKD")
+        .replace(/\p{Mn}/gu, "")
+        .toLowerCase();
+}
+
 /** One entry per line or comma; blank entries dropped, duplicates removed. */
 export function lines(text: string, max = 200): string[] {
     const seen = new Set<string>();

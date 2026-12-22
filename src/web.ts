@@ -465,6 +465,17 @@ export class Web {
                     pages.accountPage(c, r.account, await get<pages.StatusJson>("getStatus")),
                 );
             }
+            if (path === "/search") {
+                const q = (v.url.searchParams.get("q") ?? "").trim().slice(0, 200);
+                const found =
+                    q === ""
+                        ? null
+                        : await get<{ messages: pages.MessageJson[]; hasMore: boolean }>(
+                              "searchMessages",
+                              { q },
+                          );
+                return page(200, pages.searchPage(c, q, found));
+            }
             if (path === "/activity") {
                 const r = await get<{ entries: pages.AuditJson[] }>("listAudit", { limit: "300" });
                 return page(200, pages.activityPage(c, r.entries));
