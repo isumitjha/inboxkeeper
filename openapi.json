@@ -727,6 +727,16 @@
                                         "type": "boolean",
                                         "description": "Propose reply drafts"
                                     },
+                                    "digest": {
+                                        "type": "boolean",
+                                        "description": "Add a summary of the day before to the inbox each day (it is not sent)"
+                                    },
+                                    "digestHour": {
+                                        "type": "integer",
+                                        "maximum": 23,
+                                        "minimum": 0,
+                                        "description": "From which hour, in the server's time zone (default 7)"
+                                    },
                                     "rules": {
                                         "type": "string",
                                         "maxLength": 4000,
@@ -3115,6 +3125,12 @@
                     "toneGuide": {
                         "type": "string"
                     },
+                    "digest": {
+                        "type": "boolean"
+                    },
+                    "digestHour": {
+                        "type": "integer"
+                    },
                     "draftsFolder": {
                         "type": "string",
                         "nullable": true
@@ -3157,6 +3173,8 @@
                     "extraFolders",
                     "labels",
                     "toneGuide",
+                    "digest",
+                    "digestHour",
                     "draftsFolder",
                     "knownFolders",
                     "lastSyncAt",

@@ -56,6 +56,8 @@ export interface AccountJson {
     extraFolders: string[];
     labels: string[];
     toneGuide: string;
+    digest: boolean;
+    digestHour: number;
     draftsFolder: string | null;
     knownFolders: string[];
     lastSyncAt: string | null;
@@ -453,6 +455,8 @@ export function accountPage(c: Chrome, a: AccountJson, status: StatusJson): stri
                 </fieldset>
                 <input type="hidden" name="active" value="false"><label class="check"><input type="checkbox" name="active" value="true" ${checked(a.active)}> Watch this mailbox</label>
                 <input type="hidden" name="drafts" value="false"><label class="check"><input type="checkbox" name="drafts" value="true" ${checked(a.drafts)}> Propose reply drafts</label>
+                <input type="hidden" name="digest" value="false"><label class="check"><input type="checkbox" name="digest" value="true" ${checked(a.digest)}> Add a summary of the day before to the inbox each day (it is not sent)</label>
+                <label>From <select name="digestHour">${Array.from({ length: 24 }, (_, h) => html`<option value="${h}" ${h === a.digestHour ? new Html("selected") : ""}>${String(h).padStart(2, "0")}:00</option>`)}</select></label>
                 <input type="hidden" name="allowHostedModel" value="false"><label class="check"><input type="checkbox" name="allowHostedModel" value="true" ${checked(a.allowHostedModel)}> Allow this mailbox's mail to go to a hosted model${status.model.hosted ? html` <strong>(your model, ${status.model.label}, is hosted)</strong>` : html` <span class="muted">(your model runs on your own machine)</span>`}</label>`)}
         </section>
 

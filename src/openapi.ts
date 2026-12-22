@@ -63,6 +63,8 @@ const SCHEMAS: Record<string, Schema> = {
         extraFolders: strings,
         labels: strings,
         toneGuide: str,
+        digest: bool,
+        digestHour: int,
         draftsFolder: nullable(str),
         knownFolders: strings,
         lastSyncAt: nullable(time),

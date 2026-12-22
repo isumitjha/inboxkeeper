@@ -28,6 +28,8 @@ export class Locks {
 
 export interface Ctx {
     db: Db;
+    /** The address the web app is opened at, for links. */
+    baseUrl: string;
     /** Null when INBOXKEEPER_SECRET_KEY is not set: nothing that needs a password works then. */
     box: SecretBox | null;
     auth: Auth;

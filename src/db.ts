@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS accounts (
     extra_folders TEXT NOT NULL DEFAULT '[]',
     labels TEXT NOT NULL DEFAULT '[]',
     tone_guide TEXT NOT NULL DEFAULT '',
+    -- Add a summary of the day before to the inbox, once a day from this hour (server time).
+    digest INTEGER NOT NULL DEFAULT 0,
+    digest_hour INTEGER NOT NULL DEFAULT 7,
     drafts_folder TEXT,
     known_folders TEXT NOT NULL DEFAULT '[]',
     uid_validity TEXT,
@@ -141,6 +144,15 @@ CREATE TABLE IF NOT EXISTS audit (
 );
 CREATE INDEX IF NOT EXISTS audit_message ON audit (message_id, at);
 CREATE INDEX IF NOT EXISTS audit_at ON audit (at);
+-- The daily digests added to each inbox: one per day, and never sorted as mail.
+CREATE TABLE IF NOT EXISTS digests (
+    account_id INTEGER NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (account_id, day)
+);
+CREATE INDEX IF NOT EXISTS digests_msgid ON digests (account_id, message_id);
 -- Model usage per day, for the cost cap.
 CREATE TABLE IF NOT EXISTS usage (
     day TEXT PRIMARY KEY,
@@ -170,6 +182,15 @@ export class Db {
             typeof v === "string" ? fold(v) : v,
         );
         this.sql.exec(SCHEMA);
+        // Databases made before the daily digest get its columns here.
+        if (
+            !this.all<{ name: string }>("PRAGMA table_info(accounts)").some(
+                (c) => c.name === "digest",
+            )
+        )
+            this.sql.exec(
+                "ALTER TABLE accounts ADD COLUMN digest INTEGER NOT NULL DEFAULT 0; ALTER TABLE accounts ADD COLUMN digest_hour INTEGER NOT NULL DEFAULT 7;",
+            );
         const app = this.get<{ value: string }>("SELECT value FROM meta WHERE key = 'app'");
         if (app === undefined) {
             this.run("INSERT INTO meta (key, value) VALUES ('app', $app), ('schema', '1')", {
