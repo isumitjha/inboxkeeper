@@ -4,6 +4,8 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 
 - A daily digest per account, off by default: from the hour you choose (`digestHour`, in the server's time zone), a plain-text summary of the day before is added to the inbox with IMAP APPEND. It lists the emails that need a reply, counts the rest by category, says what is waiting for you and links to that day. It is never sent, and never sorted when it comes back as new mail.

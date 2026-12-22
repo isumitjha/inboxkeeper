@@ -1,6 +1,6 @@
 {
     "name": "inboxkeeper",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "Your inbox sorted and your replies drafted by your own model, on your own server, for any IMAP mail provider. It never sends anything.",
     "license": "AGPL-3.0-only",
