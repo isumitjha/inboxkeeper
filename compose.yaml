@@ -1,0 +1,60 @@
+# Self-hosting inboxkeeper with Docker Compose.
+#
+# 1. Make the secret key that encrypts saved mailbox passwords, and keep a copy somewhere
+#    safe and separate from your backups (the file must be readable by user ID 1000, and
+#    must never be committed):
+#      openssl rand -base64 32 > secret-key.txt
+# 2. Set INBOXKEEPER_BASE_URL below to the address you will open in the browser.
+# 3. docker compose --profile ollama up -d
+#    docker compose exec ollama ollama pull llama3.1:8b
+#    docker compose exec inboxkeeper node dist/bin.js login-link
+#    and open the link it prints to choose your password.
+#
+# For a hosted model instead of Ollama, leave out --profile ollama, put the API key in
+# model-api-key.txt, add it under secrets, and use the commented settings below. Put a
+# reverse proxy that serves HTTPS in front of port 8080.
+services:
+  inboxkeeper:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      INBOXKEEPER_BASE_URL: https://mail.example.com
+      INBOXKEEPER_SECRET_KEY_FILE: /run/secrets/secret-key
+      INBOXKEEPER_MODEL_URL: http://ollama:11434/v1
+      INBOXKEEPER_MODEL: llama3.1:8b
+      # INBOXKEEPER_MODEL_URL: https://api.example.com/v1
+      # INBOXKEEPER_MODEL: some-model-name
+      # INBOXKEEPER_MODEL_API_KEY_FILE: /run/secrets/model-api-key
+      # INBOXKEEPER_MODEL_PRICE: "0.15,0.60"
+      # INBOXKEEPER_DAILY_COST_CAP: "1.00"
+      # The reverse proxy sets X-Forwarded-For; without this every visitor shares its IP
+      # and its rate limits.
+      INBOXKEEPER_TRUST_PROXY: "1"
+    secrets:
+      - secret-key
+    volumes:
+      - inboxkeeper-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+
+secrets:
+  secret-key:
+    file: ./secret-key.txt
+
+volumes:
+  inboxkeeper-data:
+  ollama-models:
