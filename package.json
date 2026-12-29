@@ -33,7 +33,7 @@
     },
     "dependencies": {
         "imapflow": "^2.12.2",
-        "postal-mime": "^4.2.1"
+        "postal-mime": "^4.3.0"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.10",
